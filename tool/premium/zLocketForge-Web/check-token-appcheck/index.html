@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#FFC21A">
+<meta name="description" content="Locket Gold — Kiểm tra Firebase App Check Token (JWT), tính phí 500đ/token qua credits, hỗ trợ batch.">
+<title>Kiểm tra App Check Token 💛 — Locket Gold</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💛%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0}
+:root{
+  --gold:#FFC21A;--gold-text:#8A5A00;--ink:#101426;--ink-2:#3A4058;
+  --mist:#EEF1F8;--paper:#fff;--line:#D9DEEC;--focus:#4B3FF0;
+  --ok:#137A52;--ok-bg:#E3F5EC;--warn:#8A5A00;--warn-bg:#FFF3D6;--danger:#B42318;--danger-bg:#FBE7E5;
+  --premium:#7C3AED;--premium-dark:#5B21B6;--premium-bg:#F1EAFE;
+  --display:'Bricolage Grotesque','Be Vietnam Pro',system-ui,sans-serif;
+  --body:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --curve:clamp(24px,5vw,44px);
+}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{font:400 1rem/1.65 var(--body);color:var(--ink);background:var(--mist);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+.wrap{width:min(100% - 40px,1120px);margin-inline:auto}
+.i{width:1.1em;height:1.1em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.h{fill:currentColor;stroke:none}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:#B9C0DA}
+
+/* Thanh thông báo */
+.bar{background:var(--ink);color:#fff;font-size:.875rem;text-align:center;padding:10px 16px}
+.bar strong{color:var(--gold);font-weight:700}
+.bar a{color:var(--gold);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+
+/* Header */
+.hero{background:var(--gold);border-radius:0 0 var(--curve) var(--curve)}
+.nav{display:flex;align-items:center;justify-content:space-between;padding-block:20px;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font:800 1.2rem var(--display);letter-spacing:-.02em;text-decoration:none}
+.brand-mark{width:34px;height:34px;border-radius:11px;background:var(--ink);color:var(--gold);display:grid;place-items:center}
+.brand-mark svg{width:18px;height:18px}
+.nav-links{display:flex;align-items:center;gap:18px;font-weight:600;font-size:.92rem}
+.nav-links a:not(.btn){text-decoration:none;display:none}
+.nav-links a:not(.btn):hover{text-decoration:underline;text-underline-offset:4px}
+@media(min-width:760px){.nav-links a:not(.btn){display:inline}}
+
+/* Khối user (khi đã đăng nhập) */
+.user-box{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 6px;border:1px solid rgba(16,20,38,.18);border-radius:18px;background:rgba(255,255,255,.65);max-width:380px}
+.user-avatar{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--gold),#9B6BFA);border:2px solid rgba(124,58,237,.5);color:var(--ink);font:800 .95rem var(--display)}
+.user-avatar img{width:100%;height:100%;object-fit:cover}
+.user-avatar img[hidden]{display:none}
+.user-info{min-width:0;display:grid;gap:2px}
+.user-name-row{display:flex;align-items:center;gap:6px;min-width:0}
+.user-name{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 .85rem var(--display)}
+.user-role{flex:none;padding:2px 7px;border-radius:999px;background:var(--premium-bg);color:var(--premium-dark);font-size:.62rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.user-email{max-width:190px;overflow:hidden;color:var(--ink-2);font-size:.72rem;text-overflow:ellipsis;white-space:nowrap}
+.user-credits{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:#0F1730;color:var(--gold);font:700 .72rem var(--mono);white-space:nowrap}
+.user-credits svg{width:12px;height:12px}
+.logout{min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 10px;border:1px solid rgba(16,20,38,.22);border-radius:999px;background:var(--paper);color:var(--ink);font:700 .75rem var(--body);cursor:pointer;transition:background .2s,border-color .2s}
+.logout:hover{border-color:var(--premium);background:var(--premium-bg)}
+.logout:disabled{opacity:.6;cursor:wait}
+.login-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;background:var(--ink);color:#fff;font:700 .85rem var(--body);text-decoration:none}
+.login-btn:hover{background:#242a4a}
+@media(max-width:540px){.user-email{display:none}.user-name{max-width:110px}}
+
+.page-head{padding-block:12px clamp(28px,6vw,52px)}
+.eyebrow{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--ink);color:var(--gold);font:700 .78rem var(--body);letter-spacing:.4px;text-transform:uppercase;margin-bottom:14px}
+.page-head h1{font:800 clamp(1.9rem,5vw,2.9rem)/1.08 var(--display);letter-spacing:-.03em;text-wrap:balance;max-width:26ch}
+.page-head p{margin-top:12px;max-width:58ch;font-size:1.02rem;color:#2A2E12}
+.page-head .tags{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px;list-style:none;padding:0;font-size:.85rem;font-weight:700;color:var(--ink)}
+.page-head .tags li{display:flex;align-items:center;gap:7px}
+
+/* Nút */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:2px solid var(--ink);font:700 .9rem var(--body);text-decoration:none;cursor:pointer;transition:background .2s,color .2s,transform .15s,opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn-solid{background:var(--ink);color:#fff}
+.btn-solid:hover{background:#242a4a}
+.btn-line{background:transparent;color:var(--ink)}
+.btn-line:hover{background:var(--ink);color:#fff}
+.btn-gold{background:var(--gold);color:var(--ink)}
+.btn-gold:hover{background:#ffd152}
+.btn-premium{background:var(--premium);border-color:var(--premium);color:#fff}
+.btn-premium:hover{background:var(--premium-dark);border-color:var(--premium-dark)}
+.btn-ghost{border-color:var(--line);background:var(--paper);color:var(--ink-2);min-height:38px;padding:0 14px;font-size:.82rem}
+.btn-ghost:hover{border-color:var(--ink);color:var(--ink)}
+.btn-ghost.danger{color:var(--danger)}
+.btn-ghost.danger:hover{border-color:var(--danger)}
+.btn-ghost.gold{color:var(--gold-text)}
+.btn-ghost.gold:hover{border-color:var(--gold-text)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+
+main{padding-block:clamp(28px,6vw,52px) 80px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:clamp(18px,3vw,26px);box-shadow:0 1px 0 rgba(16,20,38,.02)}
+.card + .card{margin-top:22px}
+.card h2{font:800 1.05rem var(--display);letter-spacing:-.01em;display:flex;align-items:center;gap:9px;color:var(--ink)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+
+/* Banner credits */
+.credit-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:20px 24px;border-radius:20px;background:linear-gradient(120deg,#101426 0%,#242a4a 60%,#3a2a6a 100%);color:#fff;border:1px solid #242a4a;position:relative;overflow:hidden}
+.credit-banner::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(255,194,26,.35),transparent 70%);pointer-events:none}
+.credit-banner .cb-label{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:#C5CBE0;font-weight:700}
+.credit-banner .cb-value{display:flex;align-items:baseline;gap:8px;margin-top:4px}
+.credit-banner .cb-value strong{font:800 clamp(1.6rem,4vw,2.2rem) var(--display);color:var(--gold)}
+.credit-banner .cb-value span{color:#C5CBE0;font-size:.88rem}
+.credit-banner .cb-meta{font-size:.82rem;color:#9EA6C4;margin-top:4px}
+.credit-banner .cb-actions{display:flex;gap:10px;flex-wrap:wrap;z-index:1}
+
+/* Ô nhập token */
+.field-label{font-weight:700;font-size:.92rem;display:flex;align-items:center;gap:8px;color:var(--ink)}
+textarea#tokenInput{width:100%;margin-top:14px;background:var(--mist);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font:400 .85rem/1.6 var(--mono);color:var(--ink);resize:vertical;transition:border-color .2s,background .2s}
+textarea#tokenInput:focus-visible{background:var(--paper);border-color:var(--focus)}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.toolbar .group{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Batch options */
+.batch-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:14px;padding:14px 16px;border:1px dashed var(--line);border-radius:16px;background:#FAFBFE}
+.batch-row .left{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--ink-2)}
+.batch-row .left b{color:var(--ink)}
+.cost-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--warn-bg);color:var(--warn);font:700 .82rem var(--mono)}
+.cost-pill strong{font-weight:800}
+
+/* Alert */
+.alert{margin-top:16px;padding:14px 16px;border-radius:16px;display:flex;align-items:flex-start;gap:10px;font-size:.88rem}
+.alert-danger{background:var(--danger-bg);color:var(--danger);border:1px solid #F3C6C1}
+.alert-warn{background:var(--warn-bg);color:var(--warn);border:1px solid #F1DBA6}
+.alert svg{margin-top:2px}
+
+.actions-row{margin-top:16px;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+
+/* Empty */
+.empty{border:2px dashed var(--line);border-radius:24px;padding:54px 24px;text-align:center;color:var(--ink-2)}
+.empty svg{width:46px;height:46px;color:var(--line);margin-bottom:14px}
+.empty h3{font:700 1.05rem var(--display);color:var(--ink-2);margin-bottom:6px}
+.empty p{max-width:46ch;margin-inline:auto;font-size:.88rem;color:#7A81A0}
+
+/* Batch result cards */
+.batch-summary{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.sum-item{flex:1;min-width:140px;padding:14px 16px;border-radius:16px;background:var(--mist);border:1px solid var(--line)}
+.sum-item .k{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2)}
+.sum-item .v{font:800 1.4rem var(--display);margin-top:4px}
+.sum-item.ok .v{color:var(--ok)}
+.sum-item.warn .v{color:var(--warn)}
+.sum-item.danger .v{color:var(--danger)}
+
+.result-list{display:flex;flex-direction:column;gap:14px}
+.result-item{border:1px solid var(--line);border-radius:18px;padding:16px 18px;background:var(--paper);transition:border-color .2s,box-shadow .2s}
+.result-item:hover{border-color:#B6BDD6;box-shadow:0 6px 24px -16px rgba(16,20,38,.25)}
+.result-item .ri-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.result-item .ri-title{font:700 .9rem var(--mono);color:var(--ink-2);word-break:break-all}
+.result-item .ri-meta{display:flex;flex-wrap:wrap;gap:12px 22px;margin-top:10px;font-size:.82rem;color:var(--ink-2)}
+.result-item .ri-meta b{color:var(--ink)}
+.result-item .ri-payload{margin-top:12px;background:var(--mist);border-radius:12px;padding:12px;font:400 .75rem/1.6 var(--mono);color:var(--ink-2);max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.result-item .ri-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:7px;padding:5px 14px;border-radius:99px;font:700 .72rem var(--body);text-transform:uppercase;letter-spacing:.4px}
+.badge .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.danger{background:var(--danger-bg);color:var(--danger)}
+.badge.pending{background:#E3E7F2;color:var(--ink-2)}
+
+/* Progress */
+.progress-track{margin-top:8px;background:#E3E7F2;height:10px;border-radius:99px;overflow:hidden;padding:2px}
+.progress-fill{height:100%;border-radius:99px;background:var(--ok);transition:width .4s ease,background .3s ease}
+.progress-fill.warn{background:var(--warn)}
+.progress-fill.danger{background:var(--danger)}
+
+/* Footer */
+.cta{background:var(--ink);color:#fff;border-radius:var(--curve) var(--curve) 0 0;margin-top:52px}
+.cta .inner{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;padding-block:40px 30px}
+.cta p{margin-top:8px;color:#C5CBE0;max-width:48ch;font-size:.92rem}
+.legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;padding-block:20px 26px;border-top:1px solid rgba(255,255,255,.14);font-size:.82rem;color:#9EA6C4}
+.legal b{color:#fff;font-weight:700}
+.legal a{color:#C5CBE0;text-decoration:none}
+.legal a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+
+/* Toast */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:#fff;border:1px solid #242a4a;padding:12px 18px;border-radius:14px;font-size:.85rem;display:flex;align-items:center;gap:9px;box-shadow:0 18px 40px -14px rgba(16,20,38,.45);transform:translateY(24px);opacity:0;pointer-events:none;transition:transform .3s,opacity .3s;z-index:60}
+.toast.show{transform:translateY(0);opacity:1}
+.toast svg.ok{color:#58E6A8}
+.toast svg.bad{color:#FF8A80}
+
+/* Auth overlay */
+.auth-overlay{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;background:rgba(16,20,38,.72)}
+.auth-card{width:min(100%,440px);padding:clamp(26px,6vw,40px);border-radius:24px;background:var(--paper);text-align:center;box-shadow:0 24px 70px rgba(16,20,38,.35)}
+.auth-card h2{font:800 1.6rem var(--display);letter-spacing:-.02em}
+.auth-card p{margin:12px 0 22px;color:var(--ink-2);font-size:.95rem}
+.auth-card .btn{width:100%}
+
+@media(max-width:440px){.btn{padding:0 18px}.credit-banner{padding:16px 18px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<!-- SVG sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3z"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 7.15-7.15M15 5l3 3M18 8l2-2"/></symbol>
+  <symbol id="clipboard" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V2h6v2"/></symbol>
+  <symbol id="vial" viewBox="0 0 24 24"><path d="M9 2v8L4 18a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-5-8V2M7 15h10"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="tag" viewBox="0 0 24 24"><path d="M20 10 13 3H5v8l7 7 8-8z"/><circle cx="8.5" cy="7.5" r="1"/></symbol>
+  <symbol id="code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></symbol>
+  <symbol id="circle-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="circle-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h3.5a2 2 0 0 1 0 4H9.5M9.5 13.5H14"/></symbol>
+  <symbol id="logout" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/></symbol>
+</svg>
+
+<div class="bar">
+  <strong>Locket Gold</strong> — Kiểm tra App Check Token · <b style="color:#FFC21A">500đ/token</b> · Chạy 100% trên trình duyệt. <a href="https://zalo.me/0888385536" target="_blank" rel="noopener">Hỗ trợ Zalo →</a>
+</div>
+
+<!-- Overlay khi chưa đăng nhập -->
+<div id="authOverlay" class="auth-overlay" hidden>
+  <div class="auth-card">
+    <h2>Cần đăng nhập</h2>
+    <p>Bạn cần đăng nhập tài khoản Locket Gold để sử dụng công cụ tính phí theo credits.</p>
+    <a class="btn btn-premium" href="../../login/index.html">Đăng nhập ngay</a>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <nav class="nav" aria-label="Điều hướng chính">
+      <a class="brand" href="../../index.html">
+        <span class="brand-mark"><svg class="h" viewBox="0 0 24 24" aria-hidden="true"><use href="#heart"/></svg></span>
+        Locket Gold
+      </a>
+      <div id="authArea">
+        <!-- Sẽ được JS render -->
+        <a class="login-btn" id="loginBtn" href="../../login/index.html">
+          <svg class="i" aria-hidden="true"><use href="#key"/></svg>Đăng nhập
+        </a>
+      </div>
+    </nav>
+
+    <div class="page-head">
+      <span class="eyebrow">Tool &amp; tiện ích · 500đ/token</span>
+      <h1>Giải mã &amp; kiểm tra Firebase App Check Token</h1>
+      <p>Dán một hoặc nhiều token JWT (mỗi dòng 1 token) để xem claim chi tiết, thời gian sống và đếm ngược. Mỗi token tính phí <b>500đ</b>, tự động trừ từ credits tài khoản của bạn.</p>
+      <ul class="tags">
+        <li><svg class="i" aria-hidden="true"><use href="#check"/></svg>Không gửi token lên server</li>
+        <li><svg class="i" aria-hidden="true"><use href="#check"/></svg>Batch nhiều token cùng lúc</li>
+        <li><svg class="i" aria-hidden="true"><use href="#check"/></svg>Trừ credits minh bạch</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <!-- Banner credits -->
+    <section id="creditBanner" class="credit-banner" hidden>
+      <div>
+        <div class="cb-label">Số dư credits</div>
+        <div class="cb-value">
+          <strong id="creditValue">0</strong>
+          <span>credits</span>
+        </div>
+        <div class="cb-meta" id="creditMeta">Mỗi token = 500đ</div>
+      </div>
+      <div class="cb-actions">
+        <a class="btn btn-gold" href="../../../../cua-hang/index.html">
+          <svg class="i" aria-hidden="true"><use href="#coin"/></svg>Nạp thêm credits
+        </a>
+      </div>
+    </section>
+
+    <!-- Nhập token -->
+    <section class="card" style="margin-top:22px">
+      <div class="toolbar">
+        <label for="tokenInput" class="field-label">
+          <svg class="i" aria-hidden="true" style="color:var(--gold-text)"><use href="#key"/></svg>
+          Nhập token JWT — mỗi dòng một token
+        </label>
+        <div class="group">
+          <button id="btnPaste" type="button" class="btn-ghost btn"><svg class="i" aria-hidden="true"><use href="#clipboard"/></svg>Dán</button>
+          <button id="btnSampleValid" type="button" class="btn-ghost gold btn"><svg class="i" aria-hidden="true"><use href="#vial"/></svg>Sample hợp lệ</button>
+          <button id="btnSampleExpired" type="button" class="btn-ghost btn"><svg class="i" aria-hidden="true"><use href="#clock"/></svg>Sample hết hạn</button>
+          <button id="btnClear" type="button" class="btn-ghost danger btn"><svg class="i" aria-hidden="true"><use href="#trash"/></svg>Xóa</button>
+        </div>
+      </div>
+
+      <textarea id="tokenInput" rows="6" placeholder="eyJraWQiOiJBNzFLSHciLCJ0eXAiOiJKV1Qi...&#10;eyJraWQiOiJCMzJMWUciLCJ0eXAiOiJKV1Qi...&#10;(mỗi dòng là một token)"></textarea>
+
+      <div class="batch-row">
+        <div class="left">
+          <svg class="i" aria-hidden="true" style="color:var(--premium)"><use href="#list"/></svg>
+          <span>Đã nhận: <b id="tokenCount">0</b> token hợp lệ về cấu trúc</span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <span class="cost-pill"><svg class="i" aria-hidden="true" style="width:14px;height:14px"><use href="#coin"/></svg>Chi phí: <strong id="costPreview">0đ</strong></span>
+        </div>
+      </div>
+
+      <div id="errorAlert" class="alert alert-danger" hidden>
+        <svg class="i" aria-hidden="true"><use href="#warn"/></svg>
+        <div id="errorMessage"></div>
+      </div>
+
+      <div id="creditWarn" class="alert alert-warn" hidden>
+        <svg class="i" aria-hidden="true"><use href="#warn"/></svg>
+        <div id="creditWarnMessage">Số dư credits không đủ cho số token này. Vui lòng nạp thêm.</div>
+      </div>
+
+      <div class="actions-row">
+        <button id="btnAnalyze" type="button" class="btn btn-solid" disabled>
+          <svg class="i" aria-hidden="true"><use href="#search"/></svg>
+          <span id="btnAnalyzeLabel">Phân tích &amp; trừ credits</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Empty -->
+    <div id="emptyState" class="empty" style="margin-top:22px">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#shield"/></svg>
+      <h3>Chưa có dữ liệu phân tích</h3>
+      <p>Dán token Firebase App Check của bạn vào ô phía trên, kiểm tra chi phí rồi bấm "Phân tích".</p>
+    </div>
+
+    <!-- Kết quả batch -->
+    <div id="resultSection" hidden style="margin-top:22px">
+      <div class="card">
+        <div class="card-head">
+          <h2><svg class="i" aria-hidden="true" style="color:var(--ok)"><use href="#circle-ok"/></svg>Kết quả phân tích</h2>
+          <button id="btnCopyAll" class="btn-ghost btn"><svg class="i" aria-hidden="true"><use href="#clipboard"/></svg>Copy tất cả JSON</button>
+        </div>
+        <div class="batch-summary">
+          <div class="sum-item ok">
+            <div class="k">Hợp lệ</div>
+            <div class="v" id="sumOk">0</div>
+          </div>
+          <div class="sum-item warn">
+            <div class="k">Sắp hết hạn</div>
+            <div class="v" id="sumWarn">0</div>
+          </div>
+          <div class="sum-item danger">
+            <div class="k">Hết hạn / Lỗi</div>
+            <div class="v" id="sumDanger">0</div>
+          </div>
+          <div class="sum-item">
+            <div class="k">Tổng chi phí</div>
+            <div class="v" id="sumCost">0đ</div>
+          </div>
+        </div>
+        <div class="result-list" id="resultList"></div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="cta">
+  <div class="wrap">
+    <div class="inner">
+      <div>
+        <h2 style="font:800 1.5rem var(--display);letter-spacing:-.02em">Cần thêm công cụ cho Locket Gold?</h2>
+        <p>Quay lại trang chủ để xem cửa hàng, kích hoạt bản quyền hoặc các tool tiện ích khác.</p>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <a class="btn btn-gold" href="../../../index.html">Xem tất cả tool</a>
+        <a class="btn" style="border-color:#fff;color:#fff" href="https://zalo.me/0888385536" target="_blank" rel="noopener">Nhắn Zalo</a>
+      </div>
+    </div>
+    <div class="legal">
+      <b>Từ Quang Nam</b>
+      <span><a href="../../login/index.html">Đăng nhập</a> · <a href="../../../../cua-hang/index.html">Cửa hàng</a> · <a href="../../../../kich-hoat/index.html">Kích hoạt</a> · <a href="../../../index.html">Tool</a></span>
+      <span>© 2026 LocketGold</span>
+    </div>
+  </div>
+</footer>
+
+<div id="toast" class="toast">
+  <svg id="toastIcon" class="i ok" aria-hidden="true"><use href="#circle-ok"/></svg>
+  <span id="toastText">Đã sao chép thành công!</span>
+</div>
+
+<script>
+/* =========================================================
+   1) CẤU HÌNH & HẰNG SỐ
+   ========================================================= */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCrrHvwoCn_TNkFa8HjC3XdRtpMqHl-k4w",
+  authDomain: "locket-gold-tuquangnam.firebaseapp.com",
+  projectId: "locket-gold-tuquangnam",
+  storageBucket: "locket-gold-tuquangnam.firebasestorage.app",
+  messagingSenderId: "577811797475",
+  appId: "1:577811797475:web:e05032ffdaf0e9ef737cd6",
+  measurementId: "G-PHMRVB5DJ6"
+};
+const COST_PER_TOKEN = 500;        // VNĐ / token
+const MAX_BATCH = 50;              // giới hạn 1 lần check
+const PARALLEL_LIMIT = 5;          // số token xử lý song song (UI)
+const LOGIN_URL = "../../login/index.html";
+
+/* =========================================================
+   2) UTIL
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const normVND = n => new Intl.NumberFormat('vi-VN').format(n) + 'đ';
+
+function formatDateGMT7(epochSeconds){
+  if(!epochSeconds) return 'N/A';
+  const d = new Date(epochSeconds*1000);
+  return d.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}) + ' (GMT+7)';
+}
+function formatShortTimeGMT7(epochSeconds){
+  if(!epochSeconds) return '--:--';
+  return new Date(epochSeconds*1000).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',hour12:false});
+}
+function decodeBase64Url(str){
+  let base64 = str.replace(/-/g,'+').replace(/_/g,'/');
+  while(base64.length % 4) base64 += '=';
+  const bin = atob(base64);
+  // decode UTF-8 an toàn
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  const text = new TextDecoder('utf-8').decode(bytes);
+  return JSON.parse(text);
+}
+function parseJWT(tokenStr){
+  const parts = tokenStr.trim().split('.');
+  if(parts.length !== 3) throw new Error('Cấu trúc token không hợp lệ (cần 3 phần Header.Payload.Signature).');
+  return { header: decodeBase64Url(parts[0]), payload: decodeBase64Url(parts[1]), signature: parts[2] };
+}
+
+/* =========================================================
+   3) TOAST
+   ========================================================= */
+let toastTimer;
+function showToast(message, isError=false){
+  const toast = $('toast'), text = $('toastText'), icon = $('toastIcon');
+  text.textContent = message;
+  icon.innerHTML = isError ? '<use href="#circle-x"/>' : '<use href="#circle-ok"/>';
+  icon.setAttribute('class', isError ? 'i bad' : 'i ok');
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toast.classList.remove('show'), 3200);
+}
+
+/* =========================================================
+   4) SAMPLE TOKENS
+   ========================================================= */
+const SAMPLE_TOKENS = {
+  valid: "eyJraWQiOiJHbkFKZVEiLCJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxOjY0MTAyOTA3NjA4Mzppb3M6Y2M4ZWI0NjI5MGQ2OWIyMzRmYTYwNiIsImF1ZCI6WyJwcm9qZWN0cy82NDEwMjkwNzYwODMiLCJwcm9qZWN0cy9sb2NrZXQtNDI1MmEiXSwicHJvdmlkZXIiOiJkZXZpY2VfY2hlY2tfZGV2aWNlX2lkZW50aWZpY2F0aW9uIiwiaXNzIjoiaHR0cHM6Ly9maXJlYmFzZWFwcGNoZWNrLmdvb2dsZWFwaXMuY29tLzY0MTAyOTA3NjA4MyIsImV4cCI6MTc5NjQ4OTIyNywiaWF0IjoxNzk2NDg1NjI3LCJqdGkiOiJHYXRDR1BzbXo0WW9kQlZHbDRMMl9renNSSHVwVkcwQTV6QTlxTTBKY1VrIn0.Z7uXDkiUE-6zYpRfi7j7jEiorLQtsO-IuLyNR6d-B19FUoKfcaOxp-vMJRm_6AprzM8UL3syXPeTBb0oOlpt9fzuhccGX6Yb_ZAaJ_RQGmtDuBUgXiMkVK72gF_fwlnHMpeiRJ0LoKpFjeTddkmYKsBbN2myjkrK29pVMSG1AVpuNYM_G97Nts6JkhDRleHdXX4p09s3sYRuPxc_mAq7f7LbbNDFhLocic2dQoLYkYj7DVchdx8_nSe7sQqvwIs_XDLuG7x3Ib5xzSGDQ_GckX1vSJfUjSIEjm72IJsj4MF07GLSHES-yXi2_ZVc6NjYlUPxU9iv0mc5b012CngZMrkcPxoCRuAQf9npp39KKurDUhUo1o75svzeGI6l98ri51yd4ZuSmYnYR0TNyxTnqMRIEHh3S0cZzvk-pRnDwObmNMSGXy1_WxVMalvM4fqrBmhGqf5rqcbdlGnWQTNwS2-JWteBJi9eGiZJXqxkXjqd8tlvQVblCZCbfSwBIbU0"
+};
+function makeExpiredSample(){
+  const now = Math.floor(Date.now()/1000);
+  const enc = o => btoa(JSON.stringify(o)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+  return enc({kid:"EXPIRED_KEY",typ:"JWT",alg:"RS256"}) + '.' +
+         enc({sub:"1:641029076083:ios:cc8eb46290d69b234fa606",aud:["projects/641029076083"],provider:"play_integrity",iss:"https://firebaseappcheck.googleapis.com/641029076083",exp:now-3600,iat:now-7200,jti:"expired-sample-id-123456"}) + '.dummy_signature';
+}
+
+/* =========================================================
+   5) FIREBASE (Auth + Firestore) — nạp động (dynamic import)
+   ========================================================= */
+let fbAuth, fbDb, fbUser = null, memberUnsub = null, currentMember = null;
+let fbReady = false;
+const fbReadyPromise = (async () => {
+  const [{ initializeApp }, { getAuth, onAuthStateChanged, signOut }, { getFirestore, doc, onSnapshot, runTransaction, serverTimestamp }] = await Promise.all([
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
+  ]);
+  const app = initializeApp(FIREBASE_CONFIG);
+  fbAuth = getAuth(app);
+  fbDb = getFirestore(app);
+  window.__fb = { doc, onSnapshot, runTransaction, serverTimestamp, signOut };
+  fbReady = true;
+  return { onAuthStateChanged, signOut };
+})();
+
+/* =========================================================
+   6) UI: AUTH AREA
+   ========================================================= */
+function renderLoggedOut(){
+  $('authArea').innerHTML = `
+    <a class="login-btn" href="${LOGIN_URL}">
+      <svg class="i" aria-hidden="true"><use href="#key"/></svg>Đăng nhập
+    </a>`;
+  $('creditBanner').hidden = true;
+  $('authOverlay').hidden = false;
+}
+function renderLoggedIn(member){
+  const name = member.hoTen || member.email || 'Thành viên';
+  const initial = Array.from(name)[0]?.toLocaleUpperCase('vi-VN') || 'U';
+  const photo = member.photoURL || '';
+  const role = member.role || 'member';
+  const credits = Number(member.credits || 0);
+
+  $('authArea').innerHTML = `
+    <div class="user-box">
+      <div class="user-avatar" id="userAvatar">
+        ${photo ? `<img src="${photo}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` : ''}
+        <span ${photo ? 'hidden' : ''}>${initial}</span>
+      </div>
+      <div class="user-info">
+        <div class="user-name-row">
+          <span class="user-name" title="${name}">${name}</span>
+          <span class="user-role">${role}</span>
+        </div>
+        <span class="user-email" title="${member.email||''}">${member.email||''}</span>
+      </div>
+      <span class="user-credits"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#coin"/></svg><span id="userCreditsInline">${credits.toLocaleString('vi-VN')}</span></span>
+      <button class="logout" id="logoutBtn" type="button">
+        <svg class="i" aria-hidden="true"><use href="#logout"/></svg>
+      </button>
+    </div>`;
+
+  $('logoutBtn').addEventListener('click', async () => {
+    $('logoutBtn').disabled = true;
+    try { await window.__fb.signOut(fbAuth); window.location.replace(LOGIN_URL); }
+    catch(e){ $('logoutBtn').disabled = false; showToast('Không thể đăng xuất', true); }
+  });
+
+  $('creditBanner').hidden = false;
+  $('authOverlay').hidden = true;
+  updateCreditUI(credits);
+}
+
+function updateCreditUI(credits){
+  $('creditValue').textContent = credits.toLocaleString('vi-VN');
+  $('creditMeta').textContent = `Mỗi token = ${normVND(COST_PER_TOKEN)} · Cập nhật realtime từ Firestore`;
+  const inline = $('userCreditsInline');
+  if(inline) inline.textContent = credits.toLocaleString('vi-VN');
+  refreshCostPreview();
+}
+
+/* =========================================================
+   7) TOKEN INPUT + COST PREVIEW
+   ========================================================= */
+const tokenInput = $('tokenInput');
+const btnAnalyze = $('btnAnalyze');
+
+function parseInputTokens(){
+  return tokenInput.value
+    .split(/\r?\n/)
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+function updateTokenCount(){
+  const tokens = parseInputTokens();
+  const structureOk = tokens.filter(t => t.split('.').length === 3).length;
+  $('tokenCount').textContent = structureOk;
+  refreshCostPreview();
+}
+
+function refreshCostPreview(){
+  const tokens = parseInputTokens();
+  const count = tokens.length;
+  const cost = count * COST_PER_TOKEN;
+  $('costPreview').textContent = normVND(cost);
+
+  const credits = Number(currentMember?.credits || 0);
+  const notEnough = count > 0 && credits < cost;
+  $('creditWarn').hidden = !notEnough;
+  if(notEnough){
+    $('creditWarnMessage').textContent = `Bạn cần ${normVND(cost)} nhưng chỉ có ${normVND(credits)}. Thiếu ${normVND(cost - credits)}.`;
+  }
+
+  const canRun = fbUser && count > 0 && count <= MAX_BATCH && !notEnough;
+  btnAnalyze.disabled = !canRun;
+  $('btnAnalyzeLabel').textContent = count > 0
+    ? `Phân tích ${count} token · ${normVND(cost)}`
+    : 'Phân tích & trừ credits';
+
+  if(count > MAX_BATCH){
+    showError(`Tối đa ${MAX_BATCH} token mỗi lần. Bạn đã nhập ${count}.`);
+  } else {
+    hideError();
+  }
+}
+
+tokenInput.addEventListener('input', updateTokenCount);
+
+/* =========================================================
+   8) ERROR / WARN
+   ========================================================= */
+function showError(msg){ $('errorMessage').textContent = msg; $('errorAlert').hidden = false; }
+function hideError(){ $('errorAlert').hidden = true; }
+
+/* =========================================================
+   9) TRỪ CREDITS + PHÂN TÍCH
+   ========================================================= */
+async function chargeCredits(uid, amount){
+  const { doc, runTransaction } = window.__fb;
+  const ref = doc(fbDb, 'members', uid);
+  return runTransaction(fbDb, async (tx) => {
+    const snap = await tx.get(ref);
+    if(!snap.exists()) throw new Error('Không tìm thấy hồ sơ thành viên.');
+    const data = snap.data();
+    const credits = Number(data.credits || 0);
+    if(credits < amount) throw new Error(`Không đủ credits (có ${credits}, cần ${amount}).`);
+    tx.update(ref, { credits: credits - amount, updatedAt: window.__fb.serverTimestamp() });
+    return credits - amount;
+  });
+}
+
+async function analyzeOne(tokenStr){
+  const jwt = parseJWT(tokenStr);
+  const p = jwt.payload;
+  const exp = Number(p.exp || 0);
+  const iat = Number(p.iat || (exp ? exp - 3600 : 0));
+  const now = Math.floor(Date.now()/1000);
+  const remaining = exp - now;
+  const total = Math.max(1, exp - iat);
+  const percent = Math.max(0, Math.min(100, (remaining/total)*100));
+  let state = 'ok';
+  if(remaining <= 0) state = 'danger';
+  else if(remaining <= 300) state = 'warn';
+  return { jwt, exp, iat, remaining, percent, state };
+}
+
+async function runBatch(tokens){
+  const uid = fbUser.uid;
+  const totalCost = tokens.length * COST_PER_TOKEN;
+
+  btnAnalyze.disabled = true;
+  $('btnAnalyzeLabel').textContent = 'Đang trừ credits...';
+  let newCredits;
+  try {
+    newCredits = await chargeCredits(uid, totalCost);
+    showToast(`Đã trừ ${normVND(totalCost)} · còn ${normVND(newCredits)}`);
+    updateCreditUI(newCredits);
+  } catch(err){
+    showToast(err.message || 'Không thể trừ credits', true);
+    showError(err.message || 'Không thể trừ credits');
+    refreshCostPreview();
+    return;
+  }
+
+  // Phân tích song song có giới hạn
+  $('btnAnalyzeLabel').textContent = 'Đang phân tích...';
+  const results = new Array(tokens.length);
+  let index = 0;
+  async function worker(){
+    while(true){
+      const i = index++;
+      if(i >= tokens.length) return;
+      try {
+        results[i] = { ok:true, token:tokens[i], ...(await analyzeOne(tokens[i])) };
+      } catch(e){
+        results[i] = { ok:false, token:tokens[i], error: e.message };
+      }
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(PARALLEL_LIMIT, tokens.length)}, worker));
+
+  renderResults(results, totalCost);
+  btnAnalyze.disabled = false;
+  refreshCostPreview();
+  $('emptyState').hidden = true;
+  $('resultSection').hidden = false;
+  $('resultSection').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* =========================================================
+   10) RENDER KẾT QUẢ
+   ========================================================= */
+let lastResults = [];
+
+function statusBadge(state, remaining, isError=false){
+  if(isError) return `<span class="badge danger"><span class="dot"></span>Lỗi</span>`;
+  if(state==='danger') return `<span class="badge danger"><span class="dot"></span>Hết hạn</span>`;
+  if(state==='warn')   return `<span class="badge warn"><span class="dot"></span>Sắp hết hạn</span>`;
+  return `<span class="badge ok"><span class="dot"></span>Hợp lệ</span>`;
+}
+
+function shortToken(t){
+  if(t.length <= 24) return t;
+  return t.slice(0,12) + '…' + t.slice(-10);
+}
+
+function renderResults(results, totalCost){
+  lastResults = results;
+  let ok=0, warn=0, danger=0;
+  results.forEach(r => {
+    if(!r.ok || r.state==='danger') danger++;
+    else if(r.state==='warn') warn++;
+    else ok++;
+  });
+  $('sumOk').textContent = ok;
+  $('sumWarn').textContent = warn;
+  $('sumDanger').textContent = danger;
+  $('sumCost').textContent = normVND(totalCost);
+
+  const list = $('resultList');
+  list.innerHTML = '';
+  results.forEach((r, idx) => {
+    const el = document.createElement('div');
+    el.className = 'result-item';
+    const headLabel = `#${idx+1} · ${shortToken(r.token)}`;
+    if(!r.ok){
+      el.innerHTML = `
+        <div class="ri-head">
+          <div class="ri-title">${headLabel}</div>
+          ${statusBadge(null,0,true)}
+        </div>
+        <div class="ri-meta"><span style="color:var(--danger)">${r.error}</span></div>`;
+    } else {
+      const p = r.jwt.payload;
+      const stateLabel = r.state;
+      const remainingText = r.remaining > 0
+        ? `${Math.floor(r.remaining/3600)}h ${Math.floor((r.remaining%3600)/60)}m ${r.remaining%60}s`
+        : `Đã hết hạn ${Math.floor(Math.abs(r.remaining)/60)} phút trước`;
+      el.innerHTML = `
+        <div class="ri-head">
+          <div class="ri-title">${headLabel}</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            ${statusBadge(stateLabel, r.remaining)}
+            <span class="tag-chip">${p.provider || 'n/a'}</span>
+          </div>
+        </div>
+        <div class="progress-track" style="margin-top:12px"><div class="progress-fill ${stateLabel==='warn'?'warn':stateLabel==='danger'?'danger':''}" style="width:${r.percent}%"></div></div>
+        <div class="ri-meta">
+          <span>Phát hành: <b>${formatDateGMT7(r.iat)}</b></span>
+          <span>Hết hạn: <b>${formatDateGMT7(r.exp)}</b></span>
+          <span>${remainingText}</span>
+        </div>
+        <div class="ri-meta">
+          <span>sub: <b>${p.sub||'n/a'}</b></span>
+          <span>aud: <b>${Array.isArray(p.aud)?p.aud.join(', '):(p.aud||'n/a')}</b></span>
+          <span>jti: <b>${p.jti||'n/a'}</b></span>
+        </div>
+        <div class="ri-payload">${escapeHTML(JSON.stringify(p,null,2))}</div>
+        <div class="ri-actions">
+          <button class="btn-ghost btn" data-copy-payload="${idx}"><svg class="i" aria-hidden="true"><use href="#clipboard"/></svg>Copy payload</button>
+          <button class="btn-ghost btn" data-copy-full="${idx}"><svg class="i" aria-hidden="true"><use href="#clipboard"/></svg>Copy full JSON</button>
+        </div>`;
+    }
+    list.appendChild(el);
+  });
+
+  list.querySelectorAll('[data-copy-payload]').forEach(b => {
+    b.addEventListener('click', () => {
+      const r = lastResults[Number(b.dataset.copyPayload)];
+      if(r?.ok) copyToClipboard(JSON.stringify(r.jwt.payload,null,2), 'Đã copy payload');
+    });
+  });
+  list.querySelectorAll('[data-copy-full]').forEach(b => {
+    b.addEventListener('click', () => {
+      const r = lastResults[Number(b.dataset.copyFull)];
+      if(r?.ok) copyToClipboard(JSON.stringify({header:r.jwt.header,payload:r.jwt.payload},null,2), 'Đã copy full JSON');
+    });
+  });
+}
+
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* =========================================================
+   11) COPY
+   ========================================================= */
+function copyToClipboard(text, successMsg){
+  navigator.clipboard?.writeText(text).then(
+    () => showToast(successMsg || 'Đã sao chép'),
+    () => fallbackCopy(text, successMsg)
+  ) || fallbackCopy(text, successMsg);
+}
+function fallbackCopy(text, successMsg){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try { document.execCommand('copy'); showToast(successMsg || 'Đã sao chép'); }
+  catch { showToast('Không thể sao chép', true); }
+  document.body.removeChild(ta);
+}
+
+/* =========================================================
+   12) EVENT BINDINGS
+   ========================================================= */
+$('btnPaste').addEventListener('click', async () => {
+  try {
+    const text = await navigator.clipboard.readText();
+    tokenInput.value = (tokenInput.value ? tokenInput.value + '\n' : '') + text.trim();
+    updateTokenCount();
+  } catch { showToast('Không thể đọc clipboard', true); }
+});
+$('btnClear').addEventListener('click', () => {
+  tokenInput.value = ''; updateTokenCount();
+  $('emptyState').hidden = false;
+  $('resultSection').hidden = true;
+});
+$('btnSampleValid').addEventListener('click', () => {
+  tokenInput.value = SAMPLE_TOKENS.valid; updateTokenCount();
+});
+$('btnSampleExpired').addEventListener('click', () => {
+  const t = makeExpiredSample();
+  tokenInput.value = (tokenInput.value ? tokenInput.value + '\n' : '') + t;
+  updateTokenCount();
+});
+btnAnalyze.addEventListener('click', () => {
+  if(!fbUser){ showToast('Vui lòng đăng nhập', true); return; }
+  const tokens = parseInputTokens();
+  if(tokens.length === 0) return showToast('Chưa có token', true);
+  if(tokens.length > MAX_BATCH) return showToast(`Tối đa ${MAX_BATCH} token`, true);
+  runBatch(tokens);
+});
+$('btnCopyAll').addEventListener('click', () => {
+  const out = lastResults.map(r => r.ok ? { token: shortToken(r.token), header:r.jwt.header, payload:r.jwt.payload, remaining: r.remaining } : { token: shortToken(r.token), error: r.error });
+  copyToClipboard(JSON.stringify(out,null,2), 'Đã copy tất cả kết quả');
+});
+
+/* =========================================================
+   13) BOOTSTRAP: AUTH + FIRESTORE REALTIME
+   ========================================================= */
+(async () => {
+  const { onAuthStateChanged } = await fbReadyPromise;
+
+  onAuthStateChanged(fbAuth, user => {
+    fbUser = user;
+    if(memberUnsub){ memberUnsub(); memberUnsub = null; }
+    if(!user){
+      currentMember = null;
+      renderLoggedOut();
+      refreshCostPreview();
+      return;
+    }
+    // realtime member doc
+    const { doc, onSnapshot } = window.__fb;
+    const ref = doc(fbDb, 'members', user.uid);
+    memberUnsub = onSnapshot(ref, snap => {
+      if(!snap.exists()){
+        currentMember = { uid:user.uid, email:user.email, hoTen:user.displayName, credits:0, role:'member' };
+      } else {
+        currentMember = { uid:user.uid, ...snap.data() };
+      }
+      renderLoggedIn(currentMember);
+      refreshCostPreview();
+    }, err => {
+      console.error('member snapshot error:', err);
+      showToast('Không đọc được dữ liệu thành viên', true);
+    });
+  }, err => {
+    console.error('auth state error:', err);
+    renderLoggedOut();
+  });
+})();
+</script>
+</body>
+</html>

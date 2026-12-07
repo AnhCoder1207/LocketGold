@@ -1,0 +1,22 @@
+TOKEN="eyJraWQiOiJBNzFLSHciLCJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxOjY0MTAyOTA3NjA4Mzppb3M6Y2M4ZWI0NjI5MGQ2OWIyMzRmYTYwNiIsImF1ZCI6WyJwcm9qZWN0cy82NDEwMjkwNzYwODMiLCJwcm9qZWN0cy9sb2NrZXQtNDI1MmEiXSwicHJvdmlkZXIiOiJkZXZpY2VfY2hlY2tfZGV2aWNlX2lkZW50aWZpY2F0aW9uIiwiaXNzIjoiaHR0cHM6Ly9maXJlYmFzZWFwcGNoZWNrLmdvb2dsZWFwaXMuY29tLzY0MTAyOTA3NjA4MyIsImV4cCI6MTc5NjA5NzAxMCwiaWF0IjoxNzk2MDkzNDEwLCJqdGkiOiJfcGZmdHBJeWJETjRNZ2Y5ekVPNDV5UUhNYmlfeVVDenppMXhVckdqMWxJIn0.F9eIfoA8HO9cTHuQuySbF_oBQPpJntYBmZyLUdZ908L5mDFZPPfC2hXXApyh4icjlY51YdsH7UQGvhnTh1cBjqAHQBIHSbbNOicMUDj4FkLrx8o1LW3c_iFWJaUc1eOz3iyCpTs74GntYmNUQoj-bKFYB4OmQiLJT8w7I7bhwgKW3TusnusTEUpsiaySPo35cUlyUIWH3eTM3mmPMYDkDZ3zbZ-S-613SukCT9XoO9w5OK7DcRRsiRBNFGFq71OYutRWTvzSryMEMI59egRzTXj_M4Tzw9h5Ui8y5337lE4NHOhCOmcNna7SKAq_Nh97Qgtwvl5XSzfpNJw4MaS7wOx4AonE8nKvBVGgP2B8VyXtfs7Qjw734V4B3kBW_mPWT7tCGQVg2CPC7Ro3ho8lTmb5orAU74cexQ5D_jQvfMWtRzEdnRNJUo1kuELiubvzy1GjKZbixGRqGQyupfhHvq0l0ISJgFqk-cLZb31EToKs2d49VjqfGNNyhy-JV_kM"
+
+curl -s -o /dev/null -w "HTTP Status: %{http_code}\n" \
+  -X POST "https://api.locketcamera.com/createAccountWithEmailPassword" \
+  -H "Content-Type: application/json" \
+  -H "X-Firebase-AppCheck: $TOKEN" \
+  -H "User-Agent: com.locket.Locket/1.121.1 iPhone/18.2 hw/iPhone12_1" \
+  -d "{\"data\":{\"email\":\"test$(date +%s)@example.com\",\"password\":\"Test12345678\",\"client_email_verif\":true,\"client_token\":\"$(openssl rand -hex 20)\",\"platform\":\"ios\"}}"
+  
+
+
+
+
+TOKEN="eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJhcHBJZCI6IjE6NjQxMDI5MDc2MDgzOmlvczpjYzhlYjQ2MjkwZDY5YjIzNGZhNjA2IiwiZXhwIjoxNzk2NjEzMzExLCJmaWQiOiJmT2ZaZDZlU0FrYm92SExxLUpfX2JFIiwicHJvamVjdE51bWJlciI6NjQxMDI5MDc2MDgzfQ.AB2LPV8wRQIgcj2WiGR-q4v1TbWmBQSlKkMl0qfYV8N3Lnw_KYsoaZECIQCvuO_aDXHsh00rC_2IbT9jTm6jbTqXdhduDj_vQr_7Dg"
+PROXY="http://58.187.97.254:1077"
+
+curl -x "$PROXY" -s -o /dev/null -w "HTTP Status: %{http_code}\n" \
+  -X POST "https://api.locketcamera.com/createAccountWithEmailPassword" \
+  -H "Content-Type: application/json" \
+  -H "X-Firebase-AppCheck: $TOKEN" \
+  -H "User-Agent: com.locket.Locket/1.121.1 iPhone/18.2 hw/iPhone12_1" \
+  -d "{\"data\":{\"email\":\"test$(date +%s)@example.com\",\"password\":\"Test12345678\",\"client_email_verif\":true,\"client_token\":\"$(openssl rand -hex 20)\",\"platform\":\"ios\"}}"

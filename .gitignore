@@ -1,0 +1,5 @@
+Deloy_Local/
+*.json
+*.env
+mobileconfig/
+Test_Server/
